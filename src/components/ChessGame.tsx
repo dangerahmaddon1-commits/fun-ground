@@ -83,8 +83,16 @@ export default function ChessGame() {
   function undoTurn() {
     const next = new Chess();
     if (pgn) next.loadPgn(pgn);
-    if (next.history().length) next.undo();
-    if (next.history().length && next.turn() === "b") next.undo();
+    const history = next.history({ verbose: true });
+    const lastMove = history[history.length - 1];
+    if (!lastMove) return;
+
+    // Undo the AI's Black reply and the player's preceding White move as one turn.
+    next.undo();
+    if (lastMove.color === "b" && next.history().length) next.undo();
+
+    // Updating PGN changes the game instance, which also cancels any pending AI timer.
+    setThinking(false);
     setPgn(next.pgn());
     setSelected(null);
     setNotice("Last turn taken back.");
@@ -151,7 +159,7 @@ export default function ChessGame() {
         </select>
         <div className="chess-actions">
           <button type="button" className="primary-button" onClick={restart}>New game <span>↻</span></button>
-          <button type="button" className="secondary-button" onClick={undoTurn} disabled={!pgn || thinking}>Undo turn</button>
+          <button type="button" className="secondary-button" onClick={undoTurn} disabled={!pgn}>Undo turn</button>
         </div>
         {notice && <p className="chess-notice" role="status">{notice}</p>}
         <ChessMatchmaking onAiFallback={(queueMode) => {
