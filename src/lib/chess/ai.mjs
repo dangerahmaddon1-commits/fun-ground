@@ -59,9 +59,13 @@ export function chooseAiMove(game, difficulty, random = Math.random) {
   if (game.turn() !== "b" || game.isGameOver()) return null;
   const moves = game.moves({ verbose: true });
   if (!moves.length) return null;
+  // Easy is fully random. Medium and Hard deliberately make occasional
+  // mistakes so the starter AI remains beatable; every selected move is legal.
   if (difficulty === "easy") return moves[Math.floor(random() * moves.length)];
+  const mistakeChance = difficulty === "hard" ? 0.08 : 0.3;
+  if (random() < mistakeChance) return moves[Math.floor(random() * moves.length)];
 
-  const depth = difficulty === "hard" ? 3 : 2;
+  const depth = difficulty === "hard" ? 3 : 1;
   let bestScore = Infinity;
   let bestMoves = [];
   for (const move of moves) {
