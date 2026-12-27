@@ -124,7 +124,10 @@ export async function POST(
       });
       return { status: decision.status };
     });
-    if ("error" in result) return errorResponse(result.error, result.status);
+    if ("error" in result) {
+      const status = typeof result.status === "number" ? result.status : 400;
+      return errorResponse(result.error, status);
+    }
     return NextResponse.json(result);
   } catch (error) {
     console.error("Chess draw-offer error", error);
