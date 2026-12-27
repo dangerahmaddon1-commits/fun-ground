@@ -161,7 +161,7 @@ test("Advanced starter AI takes an immediate checkmate when available", async ()
   const { chooseAiMove } = await import("../src/lib/chess/ai.mjs");
   const game = new Chess();
   for (const move of ["f3", "e5", "g4"]) game.move(move);
-  const move = chooseAiMove(game, "hard", () => 0);
+  const move = chooseAiMove(game, "hard", () => 0.5);
   assert.ok(move);
   game.move({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
   assert.equal(game.isCheckmate(), true);
@@ -186,4 +186,32 @@ test("draw offer rejects outsiders, self-acceptance and invalid transitions", ()
   assert.deepEqual(getDrawOfferDecision(["white", "black"], null, "black", "accept"), { status: "conflict" });
   assert.deepEqual(getDrawOfferDecision(["white", "black"], { byUid: "white" }, "black", "offer"), { status: "conflict" });
   assert.deepEqual(getDrawOfferDecision(["white", "black"], null, "black", "invalid"), { status: "invalid" });
+});
+
+
+test("medium and hard AI can make intentional mistakes while returning legal moves", async () => {
+  const { chooseAiMove } = await import("../src/lib/chess/ai.mjs");
+  const game = new Chess();
+  game.move("e4");
+  const legal = game.moves({ verbose: true });
+  const expected = legal[0];
+  for (const difficulty of ["medium", "hard"]) {
+    const move = chooseAiMove(game, difficulty, () => 0);
+    assert.equal(move.from, expected.from);
+    assert.equal(move.to, expected.to);
+  }
+});
+
+test("undoing an AI turn removes both the AI reply and the player's move", () => {
+  const game = new Chess();
+  game.move("e4");
+  game.move("e5");
+  game.move("Nf3");
+  game.move("Nc6");
+  const history = game.history({ verbose: true });
+  const lastMove = history[history.length - 1];
+  game.undo();
+  if (lastMove.color === "b" && game.history().length) game.undo();
+  assert.deepEqual(game.history(), ["e4", "e5"]);
+  assert.equal(game.turn(), "w");
 });
