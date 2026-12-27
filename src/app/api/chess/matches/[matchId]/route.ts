@@ -104,7 +104,7 @@ export async function POST(
         const players = match?.playerIds as string[];
         const lockRefs = players.map(playerUid => db.collection("chessActivePlayers").doc(playerUid));
         const locks = await Promise.all(lockRefs.map(lockRef => transaction.get(lockRef)));
-        locks.forEach((lock, index) => { if (lock.data()?.matchId === matchId) transaction.delete(lockRefs[index]); });
+        locks.forEach((lock, index) => { const lockRef = lockRefs[index]; if (lockRef && lock.data()?.matchId === matchId) transaction.delete(lockRef); });
         for (const playerUid of players) {
           for (const mode of ["quick", "ranked"] as const) transaction.delete(db.collection("chessQueues").doc(mode).collection("players").doc(playerUid));
         }
