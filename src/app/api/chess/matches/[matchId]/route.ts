@@ -124,7 +124,7 @@ export async function POST(
       });
       return { status: decision.status };
     });
-    if ("error" in result) {
+    if ("error" in result && typeof result.error === "string") {
       const status = typeof result.status === "number" ? result.status : 400;
       return errorResponse(result.error, status);
     }
